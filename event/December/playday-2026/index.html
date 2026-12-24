@@ -134,6 +134,18 @@ function key(e){
   var t=tgt(); if(!t) return; t.focus({preventScroll:true});
   if(t.name==='pds'&&(k==='ArrowRight'||k==='ArrowLeft')){ e.preventDefault(); var n=page()+(k==='ArrowRight'?1:-1); if(n>=1&&n<=4) go('pds-'+n); }
 }
+/* 빈 배경을 누르면 다음 장으로. 버튼·카드·영상과 열린 창 안은 그대로 둠 */
+var NB='label,a,button,input,select,textarea,video,.pd-vintro,.pd-tabfloat,.pd-case,.pd-modal',dn=null,lastN=0;
+function next(e){
+  var t=e.target,d=dn; dn=null;
+  if(e.button||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||!t||!t.closest||t.closest(NB)||document.querySelector('.pd-mck:checked')) return;
+  if(d&&Math.abs(e.clientX-d[0])+Math.abs(e.clientY-d[1])>8) return;   // 글자를 끌어서 고른 경우
+  var x=e.clientX,y=e.clientY,P=document.querySelector('input[name=pds]:checked').nextElementSibling;   // 화살표·진행 줄을 살짝 빗나간 경우는 넘기지 않음
+  if([].some.call(P.querySelectorAll('.pd-nav,.pd-seg'),function(el){ var r=el.getBoundingClientRect(); return x>r.left-18&&x<r.right+18&&y>r.top-18&&y<r.bottom+18; })) return;
+  if(Date.now()-lastN<400) return; lastN=Date.now();                    // 두 번 눌러 두 장 넘어가지 않게
+  if(filmOn()){ F.pause(); setTimeout(fix,0); return; }
+  var n=page(); if(n<4) go('pds-'+(n+1));
+}
 function start(){
   if(window.top===window.self) document.documentElement.className='is-top';   // 주소를 직접 열었을 때도 같은 크기로
   if(!location.hash.slice(1)) return say('이 화면은 게시글 안에서 열립니다.');
@@ -150,6 +162,7 @@ function start(){
       var b=e.target.closest&&e.target.closest('.pd-cd-vid,.pd-sh,.pd-vintro'),v=b&&b.querySelector('video[data-v]'); if(v&&!v.getAttribute('src')&&!e.target.closest('a,label')) v._w=1;
       setTimeout(fix,0); setTimeout(vis,60);
     });
+    document.addEventListener('pointerdown',function(e){ dn=[e.clientX,e.clientY]; },true); document.addEventListener('click',next);
     ['play','playing','pause','ended','emptied'].forEach(function(n){ document.addEventListener(n,function(e){ if(e.target.tagName==='VIDEO') mark(e.target); },true); }); all('video').forEach(mark);   // 재생 중·멈춤 표시
     document.addEventListener('play',function(e){ var k=e.target.getAttribute('data-v'); if(k) vf(k).need(D.v[k].n).catch(function(){}); all('video[data-v]').forEach(function(v){ if(v!==e.target&&!v.paused) v.pause(); }); },true);
     fix(); setTimeout(function(){ if(!document.hasFocus()) fix2(); },1200);
